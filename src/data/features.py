@@ -6,11 +6,14 @@ Rezultat:    data/processed/dataset.csv          (grad × dan, atributi + cilj k
 
 VAŽNO: atributi za dan t smiju koristiti samo podatke iz dana t i ranije.
 Jedino cilj (kisa_sutra) gleda u dan t+1.
+
+Napomena: implementacija izrađena uz pomoć AI asistenta Claude (Anthropic).
 """
 from __future__ import annotations
 
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -36,24 +39,65 @@ def dodaj_cilj(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def dodaj_izvedene_atribute(df: pd.DataFrame) -> pd.DataFrame:
-    """TODO (issue #3): dodati izvedene atribute, npr.
-    - promjena_tlaka   = pressure_msl_mean(t) - pressure_msl_mean(t-1)   (po gradu!)
-    - raspon_temp      = temperature_2m_max - temperature_2m_min
-    - oborine_jucer    = precipitation_sum(t-1)
-    - mjesec_sin, mjesec_cos  (cikličko kodiranje mjeseca)
-    - vjetar_u, vjetar_v      (komponente iz brzine i smjera)
-    Zatim riješiti nedostajuće vrijednosti (prvi dan svakog grada nema 'jučer').
-    """
-    raise NotImplementedError
+    """Izvedeni atributi za dan t (koriste samo dan t i ranije). Pomaci se računaju po gradu."""
+    df = df.sort_values(["grad", "datum"]).copy()
+    po_gradu = df.groupby("grad")
+
+    df["promjena_tlaka"] = po_gradu["pressure_msl_mean"].diff()          # t minus t-1
+    df["promjena_vlage"] = po_gradu["relative_humidity_2m_mean"].diff()
+    df["promjena_temp"] = po_gradu["temperature_2m_mean"].diff()
+    df["oborine_jucer"] = po_gradu["precipitation_sum"].shift(1)
+    df["kisa_danas"] = (df["precipitation_sum"] >= PRAG_KISE_MM).astype(int)
+    df["raspon_temp"] = df["temperature_2m_max"] - df["temperature_2m_min"]
+
+    mjesec = df["datum"].dt.month
+    df["mjesec_sin"] = np.sin(2 * np.pi * mjesec / 12)                    # cikličko kodiranje:
+    df["mjesec_cos"] = np.cos(2 * np.pi * mjesec / 12)                    # prosinac je blizu siječnja
+
+    smjer = np.deg2rad(df["wind_direction_10m_dominant"])
+    df["vjetar_u"] = df["wind_speed_10m_max"] * np.sin(smjer)             # istok-zapad
+    df["vjetar_v"] = df["wind_speed_10m_max"] * np.cos(smjer)             # sjever-jug
+
+    # prvi dan svakog grada nema "jučer" -> izbaci te retke (20 od ~73 000)
+    df = df.dropna(subset=["promjena_tlaka", "promjena_vlage", "promjena_temp", "oborine_jucer"])
+    return df.reset_index(drop=True)
+
+
+SEZONE = {12: "DJF", 1: "DJF", 2: "DJF", 3: "MAM", 4: "MAM", 5: "MAM",
+          6: "JJA", 7: "JJA", 8: "JJA", 9: "SON", 10: "SON", 11: "SON"}
 
 
 def klimatski_profili(df: pd.DataFrame) -> pd.DataFrame:
-    """TODO (issue #4): jedan redak po gradu, npr.
-    prosječna temperatura po godišnjim dobima (DJF, MAM, JJA, SON), ukupna godišnja oborina,
-    broj kišnih dana godišnje, prosječna vlaga, prosječna brzina vjetra, godišnja amplituda temperature.
-    Zadržati stupce grad, lat, lon (za kartu). Standardizacija se radi u src/graph/clustering.py.
-    """
-    raise NotImplementedError
+    """Jedan redak po gradu: klimatski vektor značajki za težinski graf (dio s MST-om)."""
+    df = df.copy()
+    df["godina"] = df["datum"].dt.year
+    df["sezona"] = df["datum"].dt.month.map(SEZONE)
+    n_god = df["godina"].nunique()
+
+    osnovno = df.groupby("grad").agg(
+        lat=("lat", "first"), lon=("lon", "first"),
+        oborina_god_mm=("precipitation_sum", lambda s: s.sum() / n_god),
+        kisni_dani_god=("precipitation_sum", lambda s: (s >= PRAG_KISE_MM).sum() / n_god),
+        vlaga_sr=("relative_humidity_2m_mean", "mean"),
+        naoblaka_sr=("cloud_cover_mean", "mean"),
+        vjetar_max_sr=("wind_speed_10m_max", "mean"),
+        raspon_temp_sr=("temperature_2m_max", "mean"),
+    )
+    osnovno["raspon_temp_sr"] -= df.groupby("grad")["temperature_2m_min"].mean()
+
+    sezonski_T = df.pivot_table(index="grad", columns="sezona", values="temperature_2m_mean", aggfunc="mean")
+    sezonski_T = sezonski_T[["DJF", "MAM", "JJA", "SON"]].add_prefix("T_")
+    sezonska_obor = df.pivot_table(index="grad", columns="sezona", values="precipitation_sum", aggfunc="sum") / n_god
+    sezonska_obor = sezonska_obor[["DJF", "JJA"]].add_prefix("obor_")
+
+    prof = osnovno.join(sezonski_T).join(sezonska_obor)
+    prof["amplituda_T"] = prof["T_JJA"] - prof["T_DJF"]                   # kontinentalnost
+    return prof.round(3).reset_index()
+
+
+# značajke koje ulaze u udaljenost između gradova (bez lat/lon, da grupiranje bude po klimi, ne po položaju)
+ZNACAJKE_PROFILA = ["oborina_god_mm", "kisni_dani_god", "vlaga_sr", "naoblaka_sr", "vjetar_max_sr",
+                    "raspon_temp_sr", "T_DJF", "T_MAM", "T_JJA", "T_SON", "obor_DJF", "obor_JJA", "amplituda_T"]
 
 
 def main() -> None:
