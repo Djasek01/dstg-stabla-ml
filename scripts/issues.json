@@ -1,0 +1,346 @@
+{
+  "labels": [
+    {
+      "name": "dio-A",
+      "color": "1f77b4",
+      "description": "Podaci i graf (David)"
+    },
+    {
+      "name": "dio-B",
+      "color": "2ca02c",
+      "description": "Stablo odlučivanja (Rafael)"
+    },
+    {
+      "name": "dio-C",
+      "color": "ff7f0e",
+      "description": "Šuma i evaluacija (Antonio)"
+    },
+    {
+      "name": "zajednicko",
+      "color": "7f7f7f",
+      "description": "Svi članovi"
+    },
+    {
+      "name": "kod",
+      "color": "5319e7",
+      "description": "Implementacija"
+    },
+    {
+      "name": "teorija",
+      "color": "c5def5",
+      "description": "Teorijski tekst za wiki / izvještaj"
+    },
+    {
+      "name": "vizualizacija",
+      "color": "fbca04",
+      "description": "Slike i grafovi"
+    },
+    {
+      "name": "organizacija",
+      "color": "d4c5f9",
+      "description": "Repo, konzultacije, predaja"
+    }
+  ],
+  "milestones": [
+    {
+      "title": "Faza 2 – model i implementacija",
+      "due_on": "2026-12-20T22:59:00Z",
+      "description": "Tjedan 9–10: dovršen matematički model, osnovna implementacija, druge konzultacije."
+    },
+    {
+      "title": "Faza 3 – vizualizacije i rezultati",
+      "due_on": "2027-01-03T22:59:00Z",
+      "description": "Tjedan 11–12: vizualizacije, interpretacija, reference."
+    },
+    {
+      "title": "Dovršavanje rezultata",
+      "due_on": "2027-01-10T22:59:00Z",
+      "description": "Tjedan 13: svi eksperimenti gotovi, nacrt izvještaja."
+    },
+    {
+      "title": "Završni izvještaj i predaja",
+      "due_on": "2027-01-20T22:59:00Z",
+      "description": "Tjedan 14–15: code freeze 17. 1., predaja ~20. 1."
+    }
+  ],
+  "issues": [
+    {
+      "number": 1,
+      "title": "[A] Postaviti repozitorij, Projects ploču i pozvati članove",
+      "assignee": "David",
+      "labels": [
+        "dio-A",
+        "organizacija"
+      ],
+      "milestone": "Faza 2 – model i implementacija",
+      "body": "### Opis\nRepo je napravljen skriptom. Dovršiti postavke tako da tim može raditi kroz Pull Requestove.\n\n### Kriteriji gotovosti\n- [ ] Rafael i Antonio prihvatili pozivnicu (collaborator, write)\n- [ ] Zaštita grane main: obavezan PR i 1 odobrenje (Settings → Branches)\n- [ ] GitHub Projects ploča (To do / In progress / Done) s ovim issuejima\n- [ ] Svi su klonirali repo, napravili venv i pokrenuli pytest\n\n**Rok:** 8. 12. 2026.  \n**Ovisi o:** —  \n**Datoteke:** README.md, .github/\n\n_Detalji: docs/plan_rada.pdf_"
+    },
+    {
+      "number": 2,
+      "title": "[A] Preuzeti vremenske podatke za 20 gradova (Open-Meteo)",
+      "assignee": "David",
+      "labels": [
+        "dio-A",
+        "kod"
+      ],
+      "milestone": "Faza 2 – model i implementacija",
+      "body": "### Opis\nSkripta src/data/download.py je već napisana. Pokrenuti je, provjeriti podatke i napraviti EDA bilježnicu.\n\n### Kriteriji gotovosti\n- [ ] python -m src.data.download preuzme 20 CSV-ova u data/raw/\n- [ ] Provjereni nazivi varijabli i nedostajuće vrijednosti\n- [ ] notebooks/01_eda.ipynb: broj dana, udio kišnih dana po gradu, distribucije varijabli\n- [ ] Kratki opis podataka i izvora (licenca CC BY 4.0) u wikiju\n\n**Rok:** 10. 12. 2026.  \n**Ovisi o:** —  \n**Datoteke:** src/data/download.py, notebooks/01_eda.ipynb\n\n_Detalji: docs/plan_rada.pdf_"
+    },
+    {
+      "number": 3,
+      "title": "[A] Čišćenje podataka i izvedeni atributi (dataset.csv)",
+      "assignee": "David",
+      "labels": [
+        "dio-A",
+        "kod"
+      ],
+      "milestone": "Faza 2 – model i implementacija",
+      "body": "### Opis\nImplementirati dodaj_izvedene_atribute u src/data/features.py. Atributi za dan t smiju koristiti samo podatke iz dana t i ranije.\n\n### Kriteriji gotovosti\n- [ ] promjena_tlaka, raspon_temp, oborine_jucer, mjesec_sin/cos, vjetar_u/v\n- [ ] Pomaci (shift) računati po gradu, ne preko granice dva grada\n- [ ] Riješene nedostajuće vrijednosti\n- [ ] data/processed/dataset.csv generiran; javiti Rafaelu i Antoniju u issueu\n\n**Rok:** 13. 12. 2026.  \n**Ovisi o:** #2  \n**Datoteke:** src/data/features.py\n\n_Detalji: docs/plan_rada.pdf_"
+    },
+    {
+      "number": 4,
+      "title": "[A] Klimatski profili gradova (profili_gradova.csv)",
+      "assignee": "David",
+      "labels": [
+        "dio-A",
+        "kod"
+      ],
+      "milestone": "Faza 2 – model i implementacija",
+      "body": "### Opis\nImplementirati klimatski_profili: jedan vektor značajki po gradu za izgradnju težinskog grafa.\n\n### Kriteriji gotovosti\n- [ ] Temperatura po godišnjim dobima, godišnja oborina, broj kišnih dana, vlaga, vjetar, amplituda\n- [ ] Stupci grad, lat, lon zadržani za kartu\n- [ ] data/processed/profili_gradova.csv generiran\n\n**Rok:** 13. 12. 2026.  \n**Ovisi o:** #2  \n**Datoteke:** src/data/features.py\n\n_Detalji: docs/plan_rada.pdf_"
+    },
+    {
+      "number": 5,
+      "title": "[A] Union-find i Kruskalov algoritam",
+      "assignee": "David",
+      "labels": [
+        "dio-A",
+        "kod"
+      ],
+      "milestone": "Faza 2 – model i implementacija",
+      "body": "### Opis\nVlastita implementacija disjunktnih skupova (kompresija puta, unija po rangu) i Kruskalovog algoritma.\n\n### Kriteriji gotovosti\n- [ ] UnionFind.find / union\n- [ ] kruskal vraća n-1 bridova\n- [ ] test_union_find i test_mali_graf[kruskal] prolaze\n- [ ] Složenost O(|E| log |E|) obrazložena u komentaru\n\n**Rok:** 17. 12. 2026.  \n**Ovisi o:** —  \n**Datoteke:** src/graph/mst.py\n\n_Detalji: docs/plan_rada.pdf_"
+    },
+    {
+      "number": 6,
+      "title": "[A] Primov algoritam i provjera s networkx",
+      "assignee": "David",
+      "labels": [
+        "dio-A",
+        "kod"
+      ],
+      "milestone": "Faza 2 – model i implementacija",
+      "body": "### Opis\nPrimov algoritam s prioritetnim redom (heapq) kao neovisna provjera Kruskala.\n\n### Kriteriji gotovosti\n- [ ] prim implementiran\n- [ ] test_kruskal_jednak_prim_i_networkx prolazi za svih 5 slučajnih grafova\n\n**Rok:** 20. 12. 2026.  \n**Ovisi o:** #5  \n**Datoteke:** src/graph/mst.py, tests/test_mst.py\n\n_Detalji: docs/plan_rada.pdf_"
+    },
+    {
+      "number": 7,
+      "title": "[A] Klasteriranje rezanjem MST-a i izbor k",
+      "assignee": "David",
+      "labels": [
+        "dio-A",
+        "kod"
+      ],
+      "milestone": "Faza 3 – vizualizacije i rezultati",
+      "body": "### Opis\nPotpuni graf K_n nad standardiziranim profilima, MST, uklanjanje k-1 najtežih bridova, komponente povezanosti (BFS/DFS).\n\n### Kriteriji gotovosti\n- [ ] komponente, klasteri_iz_mst, predlozi_k implementirani\n- [ ] test_komponente i test_rezanje_mst_daje_k_skupina prolaze\n- [ ] Siluetni koeficijent za k = 2..6 u notebooks/02_mst.ipynb\n- [ ] Oznake skupina spremljene u data/processed/skupine.csv (za Antonijev E4)\n\n**Rok:** 27. 12. 2026.  \n**Ovisi o:** #4, #5  \n**Datoteke:** src/graph/clustering.py\n\n_Detalji: docs/plan_rada.pdf_"
+    },
+    {
+      "number": 8,
+      "title": "[A] Vizualizacije: karta MST-a, dendrogram, težine bridova",
+      "assignee": "David",
+      "labels": [
+        "dio-A",
+        "vizualizacija"
+      ],
+      "milestone": "Faza 3 – vizualizacije i rezultati",
+      "body": "### Opis\nSlike za wiki i izvještaj.\n\n### Kriteriji gotovosti\n- [ ] Karta Hrvatske: gradovi obojani po skupini, bridovi MST-a (folium ili matplotlib)\n- [ ] Dendrogram (scipy samo za crtanje) s označenom razinom rezanja\n- [ ] Graf sortiranih težina bridova MST-a sa skokom koji određuje k\n- [ ] Slike spremljene u figures/ (PNG, 150+ dpi)\n\n**Rok:** 3. 1. 2027.  \n**Ovisi o:** #7  \n**Datoteke:** figures/, notebooks/02_mst.ipynb\n\n_Detalji: docs/plan_rada.pdf_"
+    },
+    {
+      "number": 9,
+      "title": "[A] Teorija: stabla, razapinjuća stabla, MST, Kruskal i Prim",
+      "assignee": "David",
+      "labels": [
+        "dio-A",
+        "teorija"
+      ],
+      "milestone": "Faza 3 – vizualizacije i rezultati",
+      "body": "### Opis\nTeorijski odlomak za wiki i izvještaj (pogl. 3), uz reference na Divjak i Lovrenčić.\n\n### Kriteriji gotovosti\n- [ ] Definicije: stablo, šuma, razapinjuće stablo, MST; |E| = |V| - 1\n- [ ] Kruskal i Prim s pseudokodom i složenošću\n- [ ] Skica dokaza ispravnosti (svojstvo reza)\n- [ ] Veza MST-a i single-linkage klasteriranja (Gower i Ross, 1969)\n\n**Rok:** 3. 1. 2027.  \n**Ovisi o:** —  \n**Datoteke:** wiki\n\n_Detalji: docs/plan_rada.pdf_"
+    },
+    {
+      "number": 10,
+      "title": "[B] Gini, entropija i dobitak podjele",
+      "assignee": "Rafael",
+      "labels": [
+        "dio-B",
+        "kod"
+      ],
+      "milestone": "Faza 2 – model i implementacija",
+      "body": "### Opis\nMjere nečistoće i dobitak podjele kao čiste funkcije nad numpy poljima.\n\n### Kriteriji gotovosti\n- [ ] gini, entropija, dobitak implementirani\n- [ ] test_gini_i_entropija i test_dobitak_savrsene_podjele prolaze\n\n**Rok:** 13. 12. 2026.  \n**Ovisi o:** —  \n**Datoteke:** src/tree/cart.py\n\n_Detalji: docs/plan_rada.pdf_"
+    },
+    {
+      "number": 11,
+      "title": "[B] Traženje najbolje podjele (najbolja_podjela)",
+      "assignee": "Rafael",
+      "labels": [
+        "dio-B",
+        "kod"
+      ],
+      "milestone": "Faza 2 – model i implementacija",
+      "body": "### Opis\nZa svaki atribut sortirati vrijednosti i isprobati polovišta susjednih različitih vrijednosti kao pragove.\n\n### Kriteriji gotovosti\n- [ ] Podržan parametar atributi (podskup atributa, treba slučajnoj šumi)\n- [ ] Vraća (None, None, 0.0) ako nema korisne podjele\n- [ ] test_najbolja_podjela_jednostavno prolazi\n\n**Rok:** 17. 12. 2026.  \n**Ovisi o:** #10  \n**Datoteke:** src/tree/cart.py\n\n_Detalji: docs/plan_rada.pdf_"
+    },
+    {
+      "number": 12,
+      "title": "[B] DecisionTree: fit, predict, visina, broj listova",
+      "assignee": "Rafael",
+      "labels": [
+        "dio-B",
+        "kod"
+      ],
+      "milestone": "Faza 2 – model i implementacija",
+      "body": "### Opis\nRekurzivna izgradnja stabla (BuildTree iz plana, pogl. 4.2) i predikcija putem od korijena do lista. Sučelje kao u scikit-learnu.\n\n### Kriteriji gotovosti\n- [ ] fit / predict rade za criterion gini i entropy\n- [ ] max_depth, min_samples_split, max_features poštovani\n- [ ] test_xor_treba_dubinu_2, test_svojstva_binarnog_stabla, test_usporedivo_sa_sklearn prolaze\n- [ ] Javiti Antoniju da može zamijeniti sklearn stablo\n\n**Rok:** 20. 12. 2026.  \n**Ovisi o:** #11  \n**Datoteke:** src/tree/cart.py\n\n_Detalji: docs/plan_rada.pdf_"
+    },
+    {
+      "number": 13,
+      "title": "[B] Cost-complexity podrezivanje",
+      "assignee": "Rafael",
+      "labels": [
+        "dio-B",
+        "kod"
+      ],
+      "milestone": "Faza 3 – vizualizacije i rezultati",
+      "body": "### Opis\nR_α(T) = R(T) + α·|listovi(T)|; α birati na validacijskom skupu (2023.).\n\n### Kriteriji gotovosti\n- [ ] podrezi i odaberi_alpha implementirani\n- [ ] Graf: broj listova i F1 u ovisnosti o α\n- [ ] Usporedba s ccp_alpha u scikit-learnu (približno isti trend)\n\n**Rok:** 30. 12. 2026.  \n**Ovisi o:** #12  \n**Datoteke:** src/tree/pruning.py\n\n_Detalji: docs/plan_rada.pdf_"
+    },
+    {
+      "number": 14,
+      "title": "[B] Crtanje stabla i važnost atributa",
+      "assignee": "Rafael",
+      "labels": [
+        "dio-B",
+        "kod",
+        "vizualizacija"
+      ],
+      "milestone": "Faza 3 – vizualizacije i rezultati",
+      "body": "### Opis\nSlika naučenog stabla za izvještaj i važnost atributa za interpretaciju.\n\n### Kriteriji gotovosti\n- [ ] u_graphviz crta prve 3–4 razine s imenima atributa i pragovima\n- [ ] vaznost_atributa implementirana i uspoređena s feature_importances_ iz sklearna\n- [ ] Slike u figures/: stablo, važnost atributa, granice odluke za 2 atributa\n\n**Rok:** 3. 1. 2027.  \n**Ovisi o:** #12  \n**Datoteke:** src/tree/export.py, notebooks/03_stablo.ipynb\n\n_Detalji: docs/plan_rada.pdf_"
+    },
+    {
+      "number": 15,
+      "title": "[B] Brzina na punom skupu (~70 000 redaka)",
+      "assignee": "Rafael",
+      "labels": [
+        "dio-B",
+        "kod"
+      ],
+      "milestone": "Dovršavanje rezultata",
+      "body": "### Opis\nOptimizirati najbolja_podjela (numpy vektorizacija, kumulativne sume po sortiranom poretku) da učenje traje razumno.\n\n### Kriteriji gotovosti\n- [ ] Učenje stabla dubine 8 na punom skupu za učenje traje manje od ~2 min\n- [ ] Vrijeme mjereno i navedeno u izvještaju (naše vs sklearn)\n\n**Rok:** 6. 1. 2027.  \n**Ovisi o:** #12, #3  \n**Datoteke:** src/tree/cart.py\n\n_Detalji: docs/plan_rada.pdf_"
+    },
+    {
+      "number": 16,
+      "title": "[B] Teorija: korijenska i binarna stabla, stablo odlučivanja",
+      "assignee": "Rafael",
+      "labels": [
+        "dio-B",
+        "teorija"
+      ],
+      "milestone": "Faza 3 – vizualizacije i rezultati",
+      "body": "### Opis\nTeorijski odlomak za wiki i izvještaj.\n\n### Kriteriji gotovosti\n- [ ] Korijensko i binarno stablo, razina, visina; najviše 2^h listova i 2^(h+1) - 1 vrhova\n- [ ] Stablo odlučivanja kao korijensko binarno stablo, klasifikacija kao put od korijena do lista\n- [ ] Gini, entropija, dobitak; CART pseudokod; složenost O(h·m·n log n); podrezivanje\n\n**Rok:** 3. 1. 2027.  \n**Ovisi o:** —  \n**Datoteke:** wiki\n\n_Detalji: docs/plan_rada.pdf_"
+    },
+    {
+      "number": 17,
+      "title": "[C] Vremenska podjela podataka i provjera curenja",
+      "assignee": "Antonio",
+      "labels": [
+        "dio-C",
+        "kod"
+      ],
+      "milestone": "Faza 2 – model i implementacija",
+      "body": "### Opis\nUčenje 2015.–2022., validacija 2023., test 2024. Bez slučajnog miješanja.\n\n### Kriteriji gotovosti\n- [ ] vremenska_podjela implementirana\n- [ ] test_vremenska_podjela_bez_preklapanja prolazi\n- [ ] Provjereno u dataset.csv da nijedan atribut ne koristi podatke iz dana t+1\n\n**Rok:** 13. 12. 2026.  \n**Ovisi o:** #3  \n**Datoteke:** src/eval/metrics.py\n\n_Detalji: docs/plan_rada.pdf_"
+    },
+    {
+      "number": 18,
+      "title": "[C] Bazni modeli i metrike",
+      "assignee": "Antonio",
+      "labels": [
+        "dio-C",
+        "kod"
+      ],
+      "milestone": "Faza 2 – model i implementacija",
+      "body": "### Opis\nVlastite metrike i dva bazna modela s kojima uspoređujemo stablo.\n\n### Kriteriji gotovosti\n- [ ] bazni_vecinska i bazni_persistencija\n- [ ] matrica_zabune i metrike (točnost, preciznost, odziv, F1)\n- [ ] test_metrike_kao_sklearn prolazi\n- [ ] Tablica rezultata baznih modela na validacijskom skupu\n\n**Rok:** 17. 12. 2026.  \n**Ovisi o:** #17  \n**Datoteke:** src/eval/metrics.py\n\n_Detalji: docs/plan_rada.pdf_"
+    },
+    {
+      "number": 19,
+      "title": "[C] Eksperimenti E1 i E2 (dubina, Gini/entropija, naše/sklearn)",
+      "assignee": "Antonio",
+      "labels": [
+        "dio-C",
+        "kod",
+        "vizualizacija"
+      ],
+      "milestone": "Faza 3 – vizualizacije i rezultati",
+      "body": "### Opis\nZa početak sa sklearn stablom, nakon #12 zamijeniti našim DecisionTree.\n\n### Kriteriji gotovosti\n- [ ] E1: krivulja F1 / točnost za max_depth 1..15 (train i val), prije i nakon podrezivanja\n- [ ] E2: tablica Gini vs entropija, naše stablo vs sklearn\n- [ ] Slike u figures/, tablice u report/\n\n**Rok:** 27. 12. 2026.  \n**Ovisi o:** #18 (#12, #13 za konačnu verziju)  \n**Datoteke:** src/eval/experiments.py\n\n_Detalji: docs/plan_rada.pdf_"
+    },
+    {
+      "number": 20,
+      "title": "[C] Slučajna šuma (bagging nad našim stablom)",
+      "assignee": "Antonio",
+      "labels": [
+        "dio-C",
+        "kod"
+      ],
+      "milestone": "Faza 3 – vizualizacije i rezultati",
+      "body": "### Opis\nB stabala na bootstrap uzorcima, max_features = floor(sqrt(m)), većinsko glasanje.\n\n### Kriteriji gotovosti\n- [ ] RandomForest.fit / predict implementirani\n- [ ] test_suma_bolja_ili_jednaka_jednom_stablu prolazi\n- [ ] Usporedba s RandomForestClassifier iz sklearna\n\n**Rok:** 3. 1. 2027.  \n**Ovisi o:** #12  \n**Datoteke:** src/ensemble/forest.py\n\n_Detalji: docs/plan_rada.pdf_"
+    },
+    {
+      "number": 21,
+      "title": "[C] Eksperimenti E3 i E4 (šuma, globalno vs po skupinama)",
+      "assignee": "Antonio",
+      "labels": [
+        "dio-C",
+        "kod",
+        "vizualizacija"
+      ],
+      "milestone": "Dovršavanje rezultata",
+      "body": "### Opis\nZavršni eksperimenti koji odgovaraju na istraživačko pitanje P3. Konačni rezultati na testnom skupu (2024.).\n\n### Kriteriji gotovosti\n- [ ] E3: stablo vs šuma za B = 10, 50, 100\n- [ ] E4: globalni model vs model po klimatskoj skupini; F1 po gradovima\n- [ ] Matrice zabune i važnost atributa (stablo / šuma)\n- [ ] Sve tablice i slike spremne za izvještaj\n\n**Rok:** 10. 1. 2027.  \n**Ovisi o:** #7, #20  \n**Datoteke:** src/eval/experiments.py, notebooks/04_eksperimenti.ipynb\n\n_Detalji: docs/plan_rada.pdf_"
+    },
+    {
+      "number": 22,
+      "title": "[C] Teorija: ansambli, bootstrap, metrike, vremenska validacija",
+      "assignee": "Antonio",
+      "labels": [
+        "dio-C",
+        "teorija"
+      ],
+      "milestone": "Faza 3 – vizualizacije i rezultati",
+      "body": "### Opis\nTeorijski odlomak za wiki i izvještaj.\n\n### Kriteriji gotovosti\n- [ ] Slučajna šuma kao šuma od B stabala, bootstrap, glasanje\n- [ ] Metrike i zašto sama točnost zavarava kod neuravnoteženih klasa\n- [ ] Pretreniranje i zašto je potrebna vremenska podjela\n\n**Rok:** 3. 1. 2027.  \n**Ovisi o:** —  \n**Datoteke:** wiki\n\n_Detalji: docs/plan_rada.pdf_"
+    },
+    {
+      "number": 23,
+      "title": "[Svi] Druge konzultacije s nastavnikom (obavezno)",
+      "assignee": "svi",
+      "labels": [
+        "zajednicko",
+        "organizacija"
+      ],
+      "milestone": "Faza 2 – model i implementacija",
+      "body": "### Opis\nDogovoriti termin i predstaviti problem, model i prve rezultate. Pitanja su u dodatku plana rada.\n\n### Kriteriji gotovosti\n- [ ] Termin dogovoren (do ~11. 12.)\n- [ ] Wiki ažuriran: problem, podaci, matematički model, podjela rada\n- [ ] Konzultacije održane (do ~18. 12.)\n- [ ] Povratna informacija zapisana u ovaj issue i wiki\n\n**Rok:** 18. 12. 2026.  \n**Ovisi o:** —  \n**Datoteke:** —\n\n_Detalji: docs/plan_rada.pdf_"
+    },
+    {
+      "number": 24,
+      "title": "[Svi] Završni izvještaj i interpretacija rezultata",
+      "assignee": "svi",
+      "labels": [
+        "zajednicko",
+        "organizacija"
+      ],
+      "milestone": "Završni izvještaj i predaja",
+      "body": "### Opis\nSpojiti dijelove u izvještaj prema strukturi iz plana (pogl. 9).\n\n### Kriteriji gotovosti\n- [ ] Uvod, podaci, teorija, model, rezultati, interpretacija, zaključak, reference\n- [ ] Odgovori na P1–P3\n- [ ] Reference provjerene i u traženom stilu\n- [ ] README: cijeli tok od podataka do slika\n- [ ] Sva trojica pročitala izvještaj\n- [ ] Code freeze 17. 1.\n\n**Rok:** 17. 1. 2027.  \n**Ovisi o:** #9, #16, #22, #21  \n**Datoteke:** —\n\n_Detalji: docs/plan_rada.pdf_"
+    },
+    {
+      "number": 25,
+      "title": "[Svi] Predaja, individualne refleksije i kviz",
+      "assignee": "svi",
+      "labels": [
+        "zajednicko",
+        "organizacija"
+      ],
+      "milestone": "Završni izvještaj i predaja",
+      "body": "### Opis\nPredaja na Moodle.\n\n### Kriteriji gotovosti\n- [ ] Moodle Assignment: izvještaj + link na repo / ZIP (23 boda)\n- [ ] Refleksija – David (3 boda)\n- [ ] Refleksija – Rafael (3 boda)\n- [ ] Refleksija – Antonio (3 boda)\n- [ ] Moodle kviz – termin zapisan ovdje (4 boda)\n\n**Rok:** ~20. 1. 2027.  \n**Ovisi o:** #24  \n**Datoteke:** —\n\n_Detalji: docs/plan_rada.pdf_"
+    }
+  ]
+}

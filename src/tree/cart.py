@@ -1,0 +1,85 @@
+"""Stablo odlučivanja (CART) kao korijensko binarno stablo.  [Dio B — Rafael, issue #10–#12]
+
+Sučelje je namjerno isto kao u scikit-learnu, da dio C može koristiti
+sklearn.tree.DecisionTreeClassifier dok ovo nije gotovo, a poslije samo zamijeniti klasu.
+
+    model = DecisionTree(max_depth=5, min_samples_split=20, criterion="gini")
+    model.fit(X, y)          # X: np.ndarray (n, m), y: np.ndarray (n,) s vrijednostima 0/1
+    y_hat = model.predict(X)
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Optional
+
+import numpy as np
+
+
+@dataclass
+class Cvor:
+    """Vrh stabla. List ima klasa != None; unutarnji vrh ima atribut, prag, lijevo, desno."""
+    atribut: Optional[int] = None
+    prag: Optional[float] = None
+    lijevo: Optional["Cvor"] = None
+    desno: Optional["Cvor"] = None
+    klasa: Optional[int] = None
+    n_uzoraka: int = 0
+    necistoca: float = 0.0
+
+    @property
+    def je_list(self) -> bool:
+        return self.klasa is not None
+
+
+def gini(y: np.ndarray) -> float:
+    """TODO (issue #10): Gini(S) = 1 - sum_k p_k^2. Za prazan skup vrati 0."""
+    raise NotImplementedError
+
+
+def entropija(y: np.ndarray) -> float:
+    """TODO (issue #10): H(S) = -sum_k p_k log2 p_k (0 * log 0 = 0)."""
+    raise NotImplementedError
+
+
+def dobitak(y: np.ndarray, maska_lijevo: np.ndarray, kriterij=gini) -> float:
+    """TODO (issue #10): Δ = I(S) - |S_L|/|S| I(S_L) - |S_R|/|S| I(S_R)."""
+    raise NotImplementedError
+
+
+def najbolja_podjela(X: np.ndarray, y: np.ndarray, kriterij=gini,
+                     atributi: Optional[np.ndarray] = None) -> tuple[Optional[int], Optional[float], float]:
+    """TODO (issue #11): vrati (j*, θ*, Δ*) koji maksimizira dobitak.
+    Kandidati za θ su polovišta susjednih različitih sortiranih vrijednosti.
+    'atributi' = podskup indeksa atributa koji se razmatraju (treba slučajnoj šumi).
+    Ako nema korisne podjele vrati (None, None, 0.0).
+    """
+    raise NotImplementedError
+
+
+class DecisionTree:
+    def __init__(self, max_depth: int = 10, min_samples_split: int = 2,
+                 criterion: str = "gini", max_features: Optional[int] = None,
+                 random_state: Optional[int] = None) -> None:
+        self.max_depth = max_depth
+        self.min_samples_split = min_samples_split
+        self.criterion = criterion
+        self.max_features = max_features      # None = svi atributi; koristi slučajna šuma
+        self.random_state = random_state
+        self.korijen: Optional[Cvor] = None
+
+    def fit(self, X: np.ndarray, y: np.ndarray) -> "DecisionTree":
+        """TODO (issue #12): rekurzivno izgraditi stablo (BuildTree iz plana, pogl. 4.2)."""
+        raise NotImplementedError
+
+    def predict(self, X: np.ndarray) -> np.ndarray:
+        """TODO (issue #12): za svaki redak prijeći put od korijena do lista."""
+        raise NotImplementedError
+
+    # --- svojstva stabla (teorija grafova) ---
+    def visina(self) -> int:
+        """TODO (issue #12): visina h (stablo sa samo korijenom ima h = 0)."""
+        raise NotImplementedError
+
+    def broj_listova(self) -> int:
+        """TODO (issue #12). Mora vrijediti broj_listova() <= 2 ** visina()."""
+        raise NotImplementedError
