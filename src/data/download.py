@@ -52,7 +52,7 @@ DAILY = [
 HOURLY = ["pressure_msl", "relative_humidity_2m", "cloud_cover"]
 
 
-def preuzmi_grad(ime: str, lat: float, lon: float, pokusaji: int = 3) -> pd.DataFrame:
+def preuzmi_grad(ime: str, lat: float, lon: float, pokusaji: int = 5) -> pd.DataFrame:
     params = {
         "latitude": lat, "longitude": lon,
         "start_date": START, "end_date": END,
@@ -60,11 +60,17 @@ def preuzmi_grad(ime: str, lat: float, lon: float, pokusaji: int = 3) -> pd.Data
         "timezone": "Europe/Zagreb",
     }
     for i in range(pokusaji):
-        r = requests.get(URL, params=params, timeout=120)
+        r = requests.get(URL, params=params, timeout=180)
         if r.status_code == 200:
             break
-        print(f"  {ime}: HTTP {r.status_code}, ponavljam za {5 * (i + 1)} s ...")
-        time.sleep(5 * (i + 1))
+        # 429 = previše zahtjeva (ograničenje po minuti/satu) -> pričekaj dulje
+        cekaj = 65 if r.status_code == 429 else 10 * (i + 1)
+        print(f"  {ime}: HTTP {r.status_code}, ponavljam za {cekaj} s ...")
+        time.sleep(cekaj)
+    if r.status_code == 429:
+        raise SystemExit(
+            "Dosegnuto ograničenje Open-Meteo API-ja (vjerojatno satno). Pričekaj ~1 sat i ponovno "
+            "pokreni istu naredbu — već preuzeti gradovi se preskaču.")
     r.raise_for_status()
     js = r.json()
 
@@ -94,7 +100,7 @@ def main() -> None:
         df = preuzmi_grad(ime, lat, lon)
         df.to_csv(izlaz, index=False)
         print(f"  spremljeno {len(df)} dana -> {izlaz.name}")
-        time.sleep(1.5)  # pristojno prema besplatnom API-ju
+        time.sleep(20)  # besplatni API ima ograničenje po minuti; 10 god. podataka = puno "jedinica" po zahtjevu
     print("Gotovo.")
 
 
