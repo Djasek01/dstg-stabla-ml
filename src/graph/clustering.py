@@ -23,8 +23,11 @@ def potpuni_graf(Z: np.ndarray) -> list[Brid]:
 
 
 def standardiziraj(profili: pd.DataFrame, stupci: list[str]) -> np.ndarray:
+    """z-vrijednosti po stupcu. Konstantan stupac (std = 0) postaje 0, umjesto dijeljenja nulom (NaN)."""
     X = profili[stupci].to_numpy(dtype=float)
-    return (X - X.mean(axis=0)) / X.std(axis=0)
+    std = X.std(axis=0)
+    std[std == 0] = 1.0
+    return (X - X.mean(axis=0)) / std
 
 
 def komponente(n: int, bridovi: list[Brid]) -> list[int]:

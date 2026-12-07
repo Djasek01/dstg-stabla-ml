@@ -59,14 +59,23 @@ def preuzmi_grad(ime: str, lat: float, lon: float, pokusaji: int = 5) -> pd.Data
         "daily": ",".join(DAILY), "hourly": ",".join(HOURLY),
         "timezone": "Europe/Zagreb",
     }
+    r = None
     for i in range(pokusaji):
-        r = requests.get(URL, params=params, timeout=180)
+        try:
+            r = requests.get(URL, params=params, timeout=180)
+        except requests.RequestException as e:   # timeout, prekid veze ... -> također ponovi
+            cekaj = 10 * (i + 1)
+            print(f"  {ime}: {type(e).__name__}, ponavljam za {cekaj} s ...")
+            time.sleep(cekaj)
+            continue
         if r.status_code == 200:
             break
         # 429 = previše zahtjeva (ograničenje po minuti/satu) -> pričekaj dulje
         cekaj = 65 if r.status_code == 429 else 10 * (i + 1)
         print(f"  {ime}: HTTP {r.status_code}, ponavljam za {cekaj} s ...")
         time.sleep(cekaj)
+    if r is None:
+        raise SystemExit(f"{ime}: nije uspjelo spajanje na Open-Meteo nakon {pokusaji} pokušaja.")
     if r.status_code == 429:
         raise SystemExit(
             "Dosegnuto ograničenje Open-Meteo API-ja (vjerojatno satno). Pričekaj ~1 sat i ponovno "

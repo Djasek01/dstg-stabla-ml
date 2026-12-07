@@ -1,4 +1,3 @@
-import numpy as np
 import pandas as pd
 
 from src.data.features import dodaj_cilj, dodaj_izvedene_atribute, klimatski_profili
