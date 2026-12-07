@@ -66,4 +66,4 @@ figures/        slike za wiki i izvještaj
 ## Podaci
 
 Open-Meteo Historical Weather API (ERA5 reanaliza), CC BY 4.0 — https://open-meteo.com
-Sirovi i obrađeni CSV-ovi nisu u repozitoriju (`.gitignore`). Svatko ih generira skriptama.
+Sirovi (`data/raw/`, 20 gradova) i obrađeni podaci (`data/processed/dataset.csv`, `profili_gradova.csv`, `skupine.csv`) nalaze se u repozitoriju, pa nakon `git pull` nije potrebno ništa preuzimati. Skripte `src.data.download` i `src.data.features` služe za ponovno generiranje.
