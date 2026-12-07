@@ -9,3 +9,5 @@ folium>=0.15
 graphviz>=0.20
 pytest>=8.0
 jupyter>=1.0
+dalex>=1.7
+Boruta>=0.4

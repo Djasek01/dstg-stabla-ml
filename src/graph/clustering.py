@@ -3,8 +3,6 @@
 Tijek: profili_gradova.csv -> standardizacija -> potpuni težinski graf K_n
        -> MST (kruskal) -> ukloni k-1 najtežih bridova -> komponente povezanosti = skupine.
 Ovo je ekvivalentno hijerarhijskom single-linkage klasteriranju (Gower i Ross, 1969).
-
-Napomena: implementacija izrađena uz pomoć AI asistenta Claude (Anthropic).
 """
 from __future__ import annotations
 

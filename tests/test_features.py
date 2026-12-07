@@ -1,3 +1,4 @@
+import numpy as np
 import pandas as pd
 
 from src.data.features import dodaj_cilj, dodaj_izvedene_atribute, klimatski_profili
@@ -34,3 +35,11 @@ def test_pomaci_ne_prelaze_iz_grada_u_grad():
 def test_profil_po_gradu():
     p = klimatski_profili(sinteticki(400))   # treba cijela godina (sve sezone)
     assert len(p) == 2 and {"T_DJF", "amplituda_T", "oborina_god_mm"} <= set(p.columns)
+
+
+def test_regresijski_ciljevi_gledaju_sutra():
+    df = dodaj_cilj(sinteticki())
+    a = df[df.grad == "A"].reset_index(drop=True)
+    assert (a["temp_max_sutra"].iloc[:-1].values == a["temperature_2m_max"].iloc[1:].values).all()
+    assert (a["oborina_sutra_mm"].iloc[:-1].values == a["precipitation_sum"].iloc[1:].values).all()
+    assert ((a["oborina_sutra_mm"] >= 1) == (a["kisa_sutra"] == 1)).all()

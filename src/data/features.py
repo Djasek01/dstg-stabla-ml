@@ -6,8 +6,6 @@ Rezultat:    data/processed/dataset.csv          (grad × dan, atributi + cilj k
 
 VAŽNO: atributi za dan t smiju koristiti samo podatke iz dana t i ranije.
 Jedino cilj (kisa_sutra) gleda u dan t+1.
-
-Napomena: implementacija izrađena uz pomoć AI asistenta Claude (Anthropic).
 """
 from __future__ import annotations
 
@@ -30,12 +28,24 @@ def ucitaj_sirove() -> pd.DataFrame:
 
 
 def dodaj_cilj(df: pd.DataFrame) -> pd.DataFrame:
-    """kisa_sutra = 1 ako je oborina sljedeći dan >= 1 mm. Zadnji dan svakog grada se izbacuje."""
+    """Ciljne varijable za dan t+1 (po gradu). Zadnji dan svakog grada se izbacuje.
+
+    - kisa_sutra       (klasifikacija): 1 ako je oborina sljedeći dan >= 1 mm
+    - temp_max_sutra   (regresija):     maksimalna temperatura sljedeći dan (°C)
+    - oborina_sutra_mm (regresija):     količina oborine sljedeći dan (mm)
+    """
     df = df.sort_values(["grad", "datum"]).copy()
-    sutra = df.groupby("grad")["precipitation_sum"].shift(-1)
+    po_gradu = df.groupby("grad")
+    sutra = po_gradu["precipitation_sum"].shift(-1)
     df["kisa_sutra"] = (sutra >= PRAG_KISE_MM).astype("Int64")
     df.loc[sutra.isna(), "kisa_sutra"] = pd.NA
-    return df.dropna(subset=["kisa_sutra"])
+    df["oborina_sutra_mm"] = sutra
+    df["temp_max_sutra"] = po_gradu["temperature_2m_max"].shift(-1)
+    return df.dropna(subset=["kisa_sutra", "temp_max_sutra"])
+
+
+# stupci koji su cilj ili identifikator i NE smiju ući među atribute modela
+NE_ATRIBUTI = ["grad", "datum", "lat", "lon", "kisa_sutra", "temp_max_sutra", "oborina_sutra_mm"]
 
 
 def dodaj_izvedene_atribute(df: pd.DataFrame) -> pd.DataFrame:
