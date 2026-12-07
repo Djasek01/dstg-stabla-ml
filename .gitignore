@@ -8,8 +8,5 @@ __pycache__/
 .DS_Store
 Thumbs.db
 
-# podaci se generiraju skriptama
-data/raw/*
-data/processed/*
-!data/raw/.gitkeep
-!data/processed/.gitkeep
+# podaci (data/raw, data/processed) su u repozitoriju namjerno:
+# izvor Open-Meteo / ERA5, licenca CC BY 4.0 (navedeno u README i wikiju)
