@@ -9,6 +9,30 @@ Svaki eksperiment sprema tablicu u report/ i sliku u figures/.
 """
 from __future__ import annotations
 
+from pathlib import Path
+
+import pandas as pd
+
+from src.eval.metrics import bazni_persistencija, bazni_vecinska, metrike, vremenska_podjela
+
+ROOT = Path(__file__).resolve().parents[2]
+DATASET = ROOT / "data" / "processed" / "dataset.csv"
+REPORT_DIR = ROOT / "report"
+CILJ = "kisa_sutra"
+
+
+def bazni_modeli() -> pd.DataFrame:
+    """Metrike baznih modela na validacijskom skupu (2023) — donja granica za stablo i šumu."""
+    train, val, _ = vremenska_podjela(pd.read_csv(DATASET, parse_dates=["datum"]))
+    y_val = val[CILJ].to_numpy(dtype=int)
+    tablica = pd.DataFrame({
+        "vecinska_klasa": metrike(y_val, bazni_vecinska(train[CILJ].to_numpy(dtype=int), len(val))),
+        "persistencija": metrike(y_val, bazni_persistencija(val)),
+    }).T.round(4)
+    tablica.to_csv(REPORT_DIR / "bazni_modeli.csv", index_label="model")
+    print(tablica)
+    return tablica
+
 
 def e1_dubina():
     raise NotImplementedError
@@ -27,7 +51,7 @@ def e4_globalno_vs_skupine():
 
 
 if __name__ == "__main__":
-    for e in (e1_dubina, e2_kriterij_i_sklearn, e3_suma, e4_globalno_vs_skupine):
+    for e in (bazni_modeli, e1_dubina, e2_kriterij_i_sklearn, e3_suma, e4_globalno_vs_skupine):
         try:
             e()
         except NotImplementedError:
