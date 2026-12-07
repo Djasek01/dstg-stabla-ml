@@ -138,3 +138,107 @@ def test_usporedivo_sa_sklearn(kriterij):
     sk = (DecisionTreeClassifier(max_depth=5, criterion=kriterij, random_state=42)
           .fit(Xtr, ytr).predict(Xte) == yte).mean()
     assert abs(nase - sk) < 0.05
+
+
+def svi_vrhovi(cvor):
+    yield cvor
+    if not cvor.je_list:
+        yield from svi_vrhovi(cvor.lijevo)
+        yield from svi_vrhovi(cvor.desno)
+
+
+@pytest.mark.parametrize("seed", range(3))
+@pytest.mark.parametrize("kriterij", ["gini", "entropy"])
+def test_ista_struktura_kao_sklearn_na_dubini_3(seed, kriterij):
+    X, y = make_classification(n_samples=800, n_features=6, n_informative=4, random_state=seed)
+    nase = DecisionTree(max_depth=3, criterion=kriterij).fit(X[:600], y[:600])
+    sk = DecisionTreeClassifier(max_depth=3, criterion=kriterij, random_state=0).fit(X[:600], y[:600])
+    assert nase.broj_listova() == sk.get_n_leaves()
+    assert nase.visina() == sk.get_depth()
+    assert (nase.predict(X[600:]) == sk.predict(X[600:])).all()
+
+
+@pytest.mark.parametrize("dubina", [0, 1, 2, 5])
+def test_max_depth_postovan(dubina):
+    X, y = make_classification(n_samples=300, n_features=5, random_state=42)
+    m = DecisionTree(max_depth=dubina).fit(X, y)
+    assert m.visina() <= dubina
+    if dubina == 0:
+        assert m.broj_listova() == 1
+        assert (m.predict(X) == np.bincount(y).argmax()).all()
+
+
+def test_max_depth_none_raste_do_cistih_listova():
+    X, y = make_classification(n_samples=300, n_features=5, random_state=42)
+    m = DecisionTree(max_depth=None).fit(X, y)
+    assert (m.predict(X) == y).all()
+    assert all(v.necistoca == 0.0 for v in svi_vrhovi(m.korijen) if v.je_list)
+
+
+def test_min_samples_split_postovan():
+    X, y = make_classification(n_samples=300, n_features=5, random_state=42)
+    m = DecisionTree(max_depth=None, min_samples_split=40).fit(X, y)
+    assert all(v.n_uzoraka >= 40 for v in svi_vrhovi(m.korijen) if not v.je_list)
+    assert DecisionTree(min_samples_split=301).fit(X, y).broj_listova() == 1
+
+
+def test_max_features_ponovljivo_i_nasumicno():
+    X, y = make_classification(n_samples=300, n_features=6, random_state=42)
+    a = DecisionTree(max_depth=4, max_features=2, random_state=7).fit(X, y)
+    b = DecisionTree(max_depth=4, max_features=2, random_state=7).fit(X, y)
+    assert (a.predict(X) == b.predict(X)).all()
+    assert [v.atribut for v in svi_vrhovi(a.korijen)] == [v.atribut for v in svi_vrhovi(b.korijen)]
+    korijeni = {DecisionTree(max_depth=1, max_features=1, random_state=s).fit(X, y).korijen.atribut
+                for s in range(20)}
+    assert len(korijeni) > 1
+    svi = DecisionTree(max_depth=4).fit(X, y)
+    vise = DecisionTree(max_depth=4, max_features=10, random_state=1).fit(X, y)
+    assert (svi.predict(X) == vise.predict(X)).all()
+
+
+def test_svaki_vrh_pamti_broj_po_klasi_i_vecinsku_klasu():
+    X, y = make_classification(n_samples=300, n_features=5, random_state=42)
+    m = DecisionTree(max_depth=4).fit(X, y)
+    assert m.korijen.n_uzoraka == len(y)
+    for v in svi_vrhovi(m.korijen):
+        assert v.broj_po_klasi.sum() == v.n_uzoraka
+        assert v.vecinska == m.klase_[np.argmax(v.broj_po_klasi)]
+        if v.je_list:
+            assert v.klasa == v.vecinska
+        else:
+            assert v.lijevo.n_uzoraka + v.desno.n_uzoraka == v.n_uzoraka
+            assert v.klasa is None
+
+
+def test_oznake_klasa_koje_nisu_0_i_1():
+    X = np.array([[1.0], [2.0], [3.0], [10.0], [11.0], [12.0]])
+    y = np.array(["suho", "suho", "suho", "kisa", "kisa", "kisa"])
+    assert (DecisionTree(max_depth=2).fit(X, y).predict(X) == y).all()
+    assert (DecisionTree(max_depth=2).fit(X, np.array([3, 3, 3, 7, 7, 7])).predict([[0.0], [20.0]]) == [3, 7]).all()
+
+
+def test_vise_klasa_usporedivo_sa_sklearn():
+    X, y = make_classification(n_samples=900, n_features=8, n_informative=5, n_classes=3, random_state=42)
+    nase = (DecisionTree(max_depth=6).fit(X[:600], y[:600]).predict(X[600:]) == y[600:]).mean()
+    sk = (DecisionTreeClassifier(max_depth=6, random_state=42).fit(X[:600], y[:600]).predict(X[600:]) == y[600:]).mean()
+    assert abs(nase - sk) < 0.05
+
+
+def test_konstantni_atributi_daju_list_s_vecinskom_klasom():
+    m = DecisionTree().fit(np.ones((5, 3)), np.array([0, 1, 1, 0, 1]))
+    assert m.broj_listova() == 1 and m.visina() == 0
+    assert (m.predict(np.zeros((2, 3))) == 1).all()
+
+
+def test_neispravna_upotreba():
+    with pytest.raises(RuntimeError):
+        DecisionTree().predict(np.zeros((1, 2)))
+    with pytest.raises(RuntimeError):
+        DecisionTree().visina()
+    m = DecisionTree().fit(np.array([[0.0, 1.0], [1.0, 0.0]]), np.array([0, 1]))
+    with pytest.raises(ValueError):
+        m.predict(np.zeros((1, 3)))
+    with pytest.raises(ValueError):
+        DecisionTree(criterion="abc").fit(np.zeros((2, 1)), np.array([0, 1]))
+    with pytest.raises(ValueError):
+        DecisionTree().fit(np.zeros((3, 1)), np.array([0, 1]))

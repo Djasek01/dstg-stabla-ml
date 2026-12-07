@@ -15,7 +15,7 @@ from typing import Optional
 import numpy as np
 
 
-@dataclass
+@dataclass(eq=False)
 class Cvor:
     """Vrh stabla. List ima klasa != None; unutarnji vrh ima atribut, prag, lijevo, desno."""
     atribut: Optional[int] = None
@@ -25,6 +25,8 @@ class Cvor:
     klasa: Optional[int] = None
     n_uzoraka: int = 0
     necistoca: float = 0.0
+    vecinska: Optional[int] = None
+    broj_po_klasi: Optional[np.ndarray] = None
 
     @property
     def je_list(self) -> bool:
@@ -137,18 +139,94 @@ class DecisionTree:
         self.korijen: Optional[Cvor] = None
 
     def fit(self, X: np.ndarray, y: np.ndarray) -> "DecisionTree":
-        """TODO (issue #12): rekurzivno izgraditi stablo (BuildTree iz plana, pogl. 4.2)."""
-        raise NotImplementedError
+        X = np.asarray(X, dtype=float)
+        y = np.asarray(y)
+        if X.ndim != 2 or y.ndim != 1 or X.shape[0] != y.shape[0] or y.size == 0:
+            raise ValueError("X mora biti oblika (n, m), a y oblika (n,), uz n > 0")
+        if self.criterion not in KRITERIJI:
+            raise ValueError(f"criterion mora biti jedan od {sorted(KRITERIJI)}")
+        if self.max_depth is not None and self.max_depth < 0:
+            raise ValueError("max_depth mora biti >= 0 ili None")
+        if self.min_samples_split < 2:
+            raise ValueError("min_samples_split mora biti >= 2")
+        if self.max_features is not None and self.max_features < 1:
+            raise ValueError("max_features mora biti >= 1 ili None")
+
+        self.klase_, y_kod = np.unique(y, return_inverse=True)
+        self.n_atributa_ = X.shape[1]
+        self._kriterij = KRITERIJI[self.criterion]
+        self._rng = np.random.default_rng(self.random_state)
+        self.korijen = self._izgradi(X, y_kod, 0)
+        return self
+
+    def _izgradi(self, X: np.ndarray, y: np.ndarray, dubina: int) -> Cvor:
+        n = y.size
+        broj = np.bincount(y, minlength=self.klase_.size)
+        cvor = Cvor(n_uzoraka=n,
+                    necistoca=float(NECISTOCA_IZ_UDJELA[self._kriterij](broj / n)),
+                    vecinska=self.klase_[np.argmax(broj)].item(),
+                    broj_po_klasi=broj)
+
+        cist = np.count_nonzero(broj) == 1
+        preduboko = self.max_depth is not None and dubina >= self.max_depth
+        if cist or preduboko or n < self.min_samples_split:
+            cvor.klasa = cvor.vecinska
+            return cvor
+
+        atributi = None
+        if self.max_features is not None and self.max_features < self.n_atributa_:
+            atributi = self._rng.choice(self.n_atributa_, size=self.max_features, replace=False)
+        j, prag, _ = najbolja_podjela(X, y, self._kriterij, atributi)
+        if j is None:
+            cvor.klasa = cvor.vecinska
+            return cvor
+
+        lijevo = X[:, j] <= prag
+        cvor.atribut, cvor.prag = j, prag
+        cvor.lijevo = self._izgradi(X[lijevo], y[lijevo], dubina + 1)
+        cvor.desno = self._izgradi(X[~lijevo], y[~lijevo], dubina + 1)
+        return cvor
 
     def predict(self, X: np.ndarray) -> np.ndarray:
-        """TODO (issue #12): za svaki redak prijeći put od korijena do lista."""
-        raise NotImplementedError
+        if self.korijen is None:
+            raise RuntimeError("Model još nije naučen: prvo pozovi fit")
+        X = np.asarray(X, dtype=float)
+        if X.ndim != 2 or X.shape[1] != self.n_atributa_:
+            raise ValueError(f"X mora biti oblika (n, {self.n_atributa_})")
+        izlaz = np.empty(X.shape[0], dtype=self.klase_.dtype)
+        self._spusti(self.korijen, X, np.arange(X.shape[0]), izlaz)
+        return izlaz
+
+    def _spusti(self, cvor: Cvor, X: np.ndarray, indeksi: np.ndarray, izlaz: np.ndarray) -> None:
+        if indeksi.size == 0:
+            return
+        if cvor.je_list:
+            izlaz[indeksi] = cvor.klasa
+            return
+        lijevo = X[indeksi, cvor.atribut] <= cvor.prag
+        self._spusti(cvor.lijevo, X, indeksi[lijevo], izlaz)
+        self._spusti(cvor.desno, X, indeksi[~lijevo], izlaz)
 
     # --- svojstva stabla (teorija grafova) ---
     def visina(self) -> int:
-        """TODO (issue #12): visina h (stablo sa samo korijenom ima h = 0)."""
-        raise NotImplementedError
+        return self._visina(self._naucen_korijen())
 
     def broj_listova(self) -> int:
-        """TODO (issue #12). Mora vrijediti broj_listova() <= 2 ** visina()."""
-        raise NotImplementedError
+        return self._broj_listova(self._naucen_korijen())
+
+    def _naucen_korijen(self) -> Cvor:
+        if self.korijen is None:
+            raise RuntimeError("Model još nije naučen: prvo pozovi fit")
+        return self.korijen
+
+    @staticmethod
+    def _visina(cvor: Cvor) -> int:
+        if cvor.je_list:
+            return 0
+        return 1 + max(DecisionTree._visina(cvor.lijevo), DecisionTree._visina(cvor.desno))
+
+    @staticmethod
+    def _broj_listova(cvor: Cvor) -> int:
+        if cvor.je_list:
+            return 1
+        return DecisionTree._broj_listova(cvor.lijevo) + DecisionTree._broj_listova(cvor.desno)
