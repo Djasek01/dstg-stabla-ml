@@ -31,19 +31,38 @@ class Cvor:
         return self.klasa is not None
 
 
+def udjeli_klasa(y: np.ndarray) -> np.ndarray:
+    y = np.asarray(y)
+    if y.size == 0:
+        return np.empty(0)
+    _, broj = np.unique(y, return_counts=True)
+    return broj / y.size
+
+
 def gini(y: np.ndarray) -> float:
-    """TODO (issue #10): Gini(S) = 1 - sum_k p_k^2. Za prazan skup vrati 0."""
-    raise NotImplementedError
+    p = udjeli_klasa(y)
+    if p.size == 0:
+        return 0.0
+    return float(1.0 - np.sum(p ** 2))
 
 
 def entropija(y: np.ndarray) -> float:
-    """TODO (issue #10): H(S) = -sum_k p_k log2 p_k (0 * log 0 = 0)."""
-    raise NotImplementedError
+    p = udjeli_klasa(y)
+    return float(np.sum(p * np.log2(1.0 / p)))
 
 
 def dobitak(y: np.ndarray, maska_lijevo: np.ndarray, kriterij=gini) -> float:
-    """TODO (issue #10): Δ = I(S) - |S_L|/|S| I(S_L) - |S_R|/|S| I(S_R)."""
-    raise NotImplementedError
+    y = np.asarray(y)
+    maska = np.asarray(maska_lijevo, dtype=bool)
+    if maska.shape != y.shape:
+        raise ValueError("maska_lijevo mora imati isti oblik kao y")
+    n = y.size
+    if n == 0:
+        return 0.0
+    lijevo, desno = y[maska], y[~maska]
+    return float(kriterij(y)
+                 - lijevo.size / n * kriterij(lijevo)
+                 - desno.size / n * kriterij(desno))
 
 
 def najbolja_podjela(X: np.ndarray, y: np.ndarray, kriterij=gini,
