@@ -11,8 +11,9 @@ import pandas as pd
 
 def vremenska_podjela(df: pd.DataFrame, stupac_datuma: str = "datum"
                       ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    """TODO (issue #17): vrati (train, val, test) prema godini datuma."""
-    raise NotImplementedError
+    """Vrati (train, val, test) prema godini datuma: ≤2022, 2023, 2024."""
+    godina = pd.to_datetime(df[stupac_datuma]).dt.year
+    return df[godina <= 2022], df[godina == 2023], df[godina == 2024]
 
 
 def bazni_vecinska(y_train: np.ndarray, n: int) -> np.ndarray:
