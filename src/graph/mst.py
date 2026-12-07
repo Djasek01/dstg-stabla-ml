@@ -3,9 +3,6 @@
 Graf se predaje kao broj vrhova n (vrhovi 0..n-1) i lista bridova (u, v, w).
 MST se vraća kao lista bridova (u, v, w) duljine n-1.
 Ne koristiti networkx za računanje — samo u testovima za provjeru.
-
-Napomena: implementacija izrađena uz pomoć AI asistenta Claude (Anthropic);
-navedeno u poglavlju o metodologiji rada u završnoj dokumentaciji.
 """
 from __future__ import annotations
 

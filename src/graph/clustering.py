@@ -3,8 +3,6 @@
 Tijek: profili_gradova.csv -> standardizacija -> potpuni težinski graf K_n
        -> MST (kruskal) -> ukloni k-1 najtežih bridova -> komponente povezanosti = skupine.
 Ovo je ekvivalentno hijerarhijskom single-linkage klasteriranju (Gower i Ross, 1969).
-
-Napomena: implementacija izrađena uz pomoć AI asistenta Claude (Anthropic).
 """
 from __future__ import annotations
 
@@ -23,8 +21,11 @@ def potpuni_graf(Z: np.ndarray) -> list[Brid]:
 
 
 def standardiziraj(profili: pd.DataFrame, stupci: list[str]) -> np.ndarray:
+    """z-vrijednosti po stupcu. Konstantan stupac (std = 0) postaje 0, umjesto dijeljenja nulom (NaN)."""
     X = profili[stupci].to_numpy(dtype=float)
-    return (X - X.mean(axis=0)) / X.std(axis=0)
+    std = X.std(axis=0)
+    std[std == 0] = 1.0
+    return (X - X.mean(axis=0)) / std
 
 
 def komponente(n: int, bridovi: list[Brid]) -> list[int]:

@@ -1,0 +1,117 @@
+{
+  "issues": [
+    {
+      "title": "[A] Regresijski ciljevi u dataset.csv (temp_max_sutra, oborina_sutra_mm)",
+      "assignee": "David",
+      "labels": [
+        "dio-A",
+        "kod"
+      ],
+      "milestone": "Faza 2 – model i implementacija",
+      "body": "### Opis\nTema traži stabla i za regresiju. U dodaj_cilj dodane su dvije ciljne varijable za dan t+1: maksimalna temperatura i količina oborine.\n\n### Kriteriji gotovosti\n- [ ] temp_max_sutra i oborina_sutra_mm u dataset.csv\n- [ ] Konstanta NE_ATRIBUTI: stupci koji ne smiju ući među atribute\n- [ ] Test da ciljevi gledaju sutrašnji dan unutar istog grada\n- [ ] Novi dataset.csv poslan Rafaelu i Antoniju\n\n**Rok:** 10. 12. 2026.  \n**Ovisi o:** —  \n**Datoteke:** src/data/features.py, tests/test_features.py\n\n_Dodano prema zahtjevima okvirne teme 8 (mentor D. Horvat): regresija, bagged/boosted trees, Boruta, DALEX, metrike._"
+    },
+    {
+      "title": "[A] Boruta: izbor važnih prediktora",
+      "assignee": "David",
+      "labels": [
+        "dio-A",
+        "kod",
+        "vizualizacija"
+      ],
+      "milestone": "Faza 3 – vizualizacije i rezultati",
+      "body": "### Opis\nBoruta uspoređuje važnost svakog atributa s važnošću njegove nasumično permutirane kopije (shadow feature) u slučajnoj šumi i statistički odlučuje koji su atributi stvarno važni.\n\n### Kriteriji gotovosti\n- [ ] Boruta (paket Boruta / BorutaPy) nad slučajnom šumom za kisa_sutra i temp_max_sutra\n- [ ] Tablica: potvrđeni / neodlučeni / odbačeni atributi\n- [ ] Graf važnosti atributa sa shadow pragom\n- [ ] Usporedba: model sa svim atributima vs samo s potvrđenima\n- [ ] Kratko teorijsko objašnjenje algoritma za wiki\n\n**Rok:** 3. 1. 2027.  \n**Ovisi o:** dataset.csv  \n**Datoteke:** notebooks/05_boruta.ipynb\n\n_Dodano prema zahtjevima okvirne teme 8 (mentor D. Horvat): regresija, bagged/boosted trees, Boruta, DALEX, metrike._"
+    },
+    {
+      "title": "[A] DALEX: objašnjavanje modela",
+      "assignee": "David",
+      "labels": [
+        "dio-A",
+        "kod",
+        "vizualizacija"
+      ],
+      "milestone": "Dovršavanje rezultata",
+      "body": "### Opis\nTema traži ispitivanje ponašanja modela bibliotekom DALEX. Koristimo Python paket dalex (iste metode kao R DALEX).\n\n### Kriteriji gotovosti\n- [ ] Explainer za stablo, slučajnu šumu i boosting\n- [ ] model_parts: permutacijska važnost varijabli, usporedba modela\n- [ ] model_profile: PDP krivulje za 3–4 najvažnija atributa\n- [ ] predict_parts: rastav predikcije (break-down / SHAP) za jedan kišni i jedan suhi dan\n- [ ] Interpretacija u kontekstu vremena (npr. utjecaj tlaka i juga)\n\n**Rok:** 10. 1. 2027.  \n**Ovisi o:** modeli iz dijela C  \n**Datoteke:** notebooks/06_dalex.ipynb\n\n_Dodano prema zahtjevima okvirne teme 8 (mentor D. Horvat): regresija, bagged/boosted trees, Boruta, DALEX, metrike._"
+    },
+    {
+      "title": "[B] Regresijsko stablo (kriterij MSE)",
+      "assignee": "Rafael",
+      "labels": [
+        "dio-B",
+        "kod"
+      ],
+      "milestone": "Faza 3 – vizualizacije i rezultati",
+      "body": "### Opis\nProširiti vlastiti CART na regresiju: nečistoća je varijanca (MSE), a list predviđa prosjek ciljne varijable.\n\n### Kriteriji gotovosti\n- [ ] DecisionTreeRegressor (ili criterion='mse') s istim sučeljem fit/predict\n- [ ] Najbolja podjela minimizira ponderiranu varijancu (kumulativne sume, kao kod klasifikacije)\n- [ ] Test: ista struktura kao sklearn DecisionTreeRegressor na malom skupu\n- [ ] Primjena na temp_max_sutra: MAE i RMSE po dubini stabla\n\n**Rok:** 30. 12. 2026.  \n**Ovisi o:** regresijski ciljevi  \n**Datoteke:** src/tree/cart.py\n\n_Dodano prema zahtjevima okvirne teme 8 (mentor D. Horvat): regresija, bagged/boosted trees, Boruta, DALEX, metrike._"
+    },
+    {
+      "title": "[B] Teorija: regresijska stabla",
+      "assignee": "Rafael",
+      "labels": [
+        "dio-B",
+        "teorija"
+      ],
+      "milestone": "Faza 3 – vizualizacije i rezultati",
+      "body": "### Opis\nTeorijski odlomak za wiki: kako stablo radi regresiju.\n\n### Kriteriji gotovosti\n- [ ] Nečistoća kao varijanca, list kao prosjek\n- [ ] Razlika klasifikacijskog i regresijskog stabla\n- [ ] Prednosti i nedostaci jednog stabla (interpretabilnost vs nestabilnost i pretreniranje)\n\n**Rok:** 3. 1. 2027.  \n**Ovisi o:** —  \n**Datoteke:** wiki\n\n_Dodano prema zahtjevima okvirne teme 8 (mentor D. Horvat): regresija, bagged/boosted trees, Boruta, DALEX, metrike._"
+    },
+    {
+      "title": "[C] Bagged trees (bagging)",
+      "assignee": "Antonio",
+      "labels": [
+        "dio-C",
+        "kod"
+      ],
+      "milestone": "Faza 3 – vizualizacije i rezultati",
+      "body": "### Opis\nBagging je ansambl stabala na bootstrap uzorcima bez nasumičnog izbora atributa. To je slučajna šuma s max_features = svi atributi.\n\n### Kriteriji gotovosti\n- [ ] Bagging nad našim stablom (klasifikacija i regresija)\n- [ ] Usporedba s BaggingClassifier/Regressor iz sklearna\n- [ ] Objašnjenje razlike bagging vs slučajna šuma (dekorelacija stabala)\n\n**Rok:** 3. 1. 2027.  \n**Ovisi o:** RandomForest  \n**Datoteke:** src/ensemble/forest.py\n\n_Dodano prema zahtjevima okvirne teme 8 (mentor D. Horvat): regresija, bagged/boosted trees, Boruta, DALEX, metrike._"
+    },
+    {
+      "title": "[C] Boosted trees (gradient boosting)",
+      "assignee": "Antonio",
+      "labels": [
+        "dio-C",
+        "kod"
+      ],
+      "milestone": "Dovršavanje rezultata",
+      "body": "### Opis\nBoosting gradi stabla jedno za drugim, pri čemu svako novo stablo ispravlja pogreške prethodnih. Koristimo GradientBoostingClassifier/Regressor iz scikit-learna (dopušteno kao odgovarajući alat).\n\n### Kriteriji gotovosti\n- [ ] Gradient boosting za kisa_sutra i temp_max_sutra\n- [ ] Podešavanje broja stabala i stope učenja na validacijskom skupu (2023.)\n- [ ] Teorijsko objašnjenje: rezidue, stopa učenja, plitka stabla\n\n**Rok:** 6. 1. 2027.  \n**Ovisi o:** —  \n**Datoteke:** src/ensemble/boosting.py\n\n_Dodano prema zahtjevima okvirne teme 8 (mentor D. Horvat): regresija, bagged/boosted trees, Boruta, DALEX, metrike._"
+    },
+    {
+      "title": "[C] E5: usporedba svih modela (klasifikacija i regresija)",
+      "assignee": "Antonio",
+      "labels": [
+        "dio-C",
+        "kod",
+        "vizualizacija"
+      ],
+      "milestone": "Dovršavanje rezultata",
+      "body": "### Opis\nGlavni rezultat teme: usporedba stabla, bagginga, slučajne šume i boostinga na testnom skupu (2024.).\n\n### Kriteriji gotovosti\n- [ ] Klasifikacija: točnost, preciznost, odziv, F1, ROC AUC + ROC krivulje\n- [ ] Regresija: MAE, RMSE, R² za temp_max_sutra\n- [ ] Tablica prednosti i nedostataka svakog modela\n- [ ] Usporedba s baznim modelima (persistencija)\n\n**Rok:** 10. 1. 2027.  \n**Ovisi o:** bagging, boosting, regresijsko stablo  \n**Datoteke:** src/eval/experiments.py\n\n_Dodano prema zahtjevima okvirne teme 8 (mentor D. Horvat): regresija, bagged/boosted trees, Boruta, DALEX, metrike._"
+    },
+    {
+      "title": "[C] Teorija: metrike i što koja mjeri",
+      "assignee": "Antonio",
+      "labels": [
+        "dio-C",
+        "teorija"
+      ],
+      "milestone": "Faza 3 – vizualizacije i rezultati",
+      "body": "### Opis\nTema traži objašnjenje što pojedina metrika zapravo mjeri.\n\n### Kriteriji gotovosti\n- [ ] Točnost, preciznost, odziv, F1, ROC AUC: formula i značenje na primjeru kiše\n- [ ] MAE, RMSE, R²: formula i značenje na primjeru temperature\n- [ ] Kada koja metrika zavarava (neuravnotežene klase)\n\n**Rok:** 3. 1. 2027.  \n**Ovisi o:** —  \n**Datoteke:** wiki\n\n_Dodano prema zahtjevima okvirne teme 8 (mentor D. Horvat): regresija, bagged/boosted trees, Boruta, DALEX, metrike._"
+    },
+    {
+      "title": "[Svi] Wiki: početna stranica i podstranice",
+      "assignee": "David",
+      "labels": [
+        "zajednicko",
+        "organizacija"
+      ],
+      "milestone": "Faza 2 – model i implementacija",
+      "body": "### Opis\nPrema uputama wiki ima početnu stranicu (naziv tima, članovi, opis u 3–4 rečenice) i podstranice Faza 1, Faza 2, Faza 3, Refleksija.\n\n### Kriteriji gotovosti\n- [ ] Početna stranica s linkovima [[Faza 1]], [[Faza 2]], [[Faza 3]], [[Refleksija]]\n- [ ] Postojeći sadržaj premješten na podstranicu Faza 1\n- [ ] Svaki član ima barem 2–3 unosa po fazi u povijesti izmjena\n\n**Rok:** 13. 12. 2026.  \n**Ovisi o:** —  \n**Datoteke:** Moodle wiki\n\n_Dodano prema zahtjevima okvirne teme 8 (mentor D. Horvat): regresija, bagged/boosted trees, Boruta, DALEX, metrike._"
+    },
+    {
+      "title": "[Svi] Izjava o korištenju AI-ja (wiki i refleksija)",
+      "assignee": "svi",
+      "labels": [
+        "zajednicko",
+        "organizacija"
+      ],
+      "milestone": "Završni izvještaj i predaja",
+      "body": "### Opis\nUpute: u svakoj fazi navesti gdje je korišten AI i što je tim doradio ili provjerio. Ideju problema predložio je AI, pa to treba navesti u Fazi 1 uz opis kako je prijedlog prilagođen.\n\n### Kriteriji gotovosti\n- [ ] Faza 1: izjava o AI-ju (ideja problema, plan) i što je tim provjerio\n- [ ] Faza 2: izjava o AI-ju (kod, model) i kako je provjereno (testovi, usporedba sa sklearn)\n- [ ] Faza 3: izjava o AI-ju\n- [ ] Svaka individualna refleksija navodi korištenje AI-ja\n\n**Rok:** 20. 1. 2027.  \n**Ovisi o:** —  \n**Datoteke:** —\n\n_Dodano prema zahtjevima okvirne teme 8 (mentor D. Horvat): regresija, bagged/boosted trees, Boruta, DALEX, metrike._"
+    }
+  ]
+}
