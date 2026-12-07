@@ -32,3 +32,12 @@ def test_suma_bolja_ili_jednaka_jednom_stablu():
     Xtr, Xte, ytr, yte = X[:600], X[600:], y[:600], y[600:]
     acc_suma = (RandomForest(n_estimators=30, max_depth=6).fit(Xtr, ytr).predict(Xte) == yte).mean()
     assert acc_suma > 0.75
+
+
+def test_suma_kao_sklearn():
+    from sklearn.ensemble import RandomForestClassifier
+    X, y = make_classification(n_samples=1500, n_features=12, n_informative=6, random_state=0)
+    Xtr, Xte, ytr, yte = X[:1000], X[1000:], y[:1000], y[1000:]
+    nasa = (RandomForest(n_estimators=50, max_depth=8).fit(Xtr, ytr).predict(Xte) == yte).mean()
+    sk = (RandomForestClassifier(n_estimators=50, max_depth=8, random_state=42).fit(Xtr, ytr).predict(Xte) == yte).mean()
+    assert abs(nasa - sk) < 0.03
