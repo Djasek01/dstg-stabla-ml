@@ -39,16 +39,29 @@ def udjeli_klasa(y: np.ndarray) -> np.ndarray:
     return broj / y.size
 
 
+def gini_iz_udjela(p: np.ndarray) -> np.ndarray:
+    return 1.0 - np.sum(np.asarray(p, dtype=float) ** 2, axis=-1)
+
+
+def entropija_iz_udjela(p: np.ndarray) -> np.ndarray:
+    p = np.asarray(p, dtype=float)
+    obrnuto = np.divide(1.0, p, out=np.ones_like(p), where=p > 0)
+    return np.sum(p * np.log2(obrnuto), axis=-1)
+
+
 def gini(y: np.ndarray) -> float:
     p = udjeli_klasa(y)
     if p.size == 0:
         return 0.0
-    return float(1.0 - np.sum(p ** 2))
+    return float(gini_iz_udjela(p))
 
 
 def entropija(y: np.ndarray) -> float:
-    p = udjeli_klasa(y)
-    return float(np.sum(p * np.log2(1.0 / p)))
+    return float(entropija_iz_udjela(udjeli_klasa(y)))
+
+
+KRITERIJI = {"gini": gini, "entropy": entropija}
+NECISTOCA_IZ_UDJELA = {gini: gini_iz_udjela, entropija: entropija_iz_udjela}
 
 
 def dobitak(y: np.ndarray, maska_lijevo: np.ndarray, kriterij=gini) -> float:
@@ -67,12 +80,49 @@ def dobitak(y: np.ndarray, maska_lijevo: np.ndarray, kriterij=gini) -> float:
 
 def najbolja_podjela(X: np.ndarray, y: np.ndarray, kriterij=gini,
                      atributi: Optional[np.ndarray] = None) -> tuple[Optional[int], Optional[float], float]:
-    """TODO (issue #11): vrati (j*, θ*, Δ*) koji maksimizira dobitak.
-    Kandidati za θ su polovišta susjednih različitih sortiranih vrijednosti.
-    'atributi' = podskup indeksa atributa koji se razmatraju (treba slučajnoj šumi).
-    Ako nema korisne podjele vrati (None, None, 0.0).
-    """
-    raise NotImplementedError
+    X = np.asarray(X, dtype=float)
+    y = np.asarray(y)
+    if X.ndim != 2 or y.ndim != 1 or X.shape[0] != y.shape[0]:
+        raise ValueError("X mora biti oblika (n, m), a y oblika (n,)")
+    if isinstance(kriterij, str):
+        kriterij = KRITERIJI[kriterij]
+    necistoca = NECISTOCA_IZ_UDJELA[kriterij]
+    if atributi is None:
+        atributi = range(X.shape[1])
+
+    n = y.size
+    if n < 2:
+        return None, None, 0.0
+
+    _, oznake = np.unique(y, return_inverse=True)
+    jednovrucno = np.eye(oznake.max() + 1)[oznake]
+    ukupno = jednovrucno.sum(axis=0)
+    necistoca_s = necistoca(ukupno / n)
+    n_lijevo = np.arange(1, n, dtype=float)
+    n_desno = n - n_lijevo
+
+    najbolja: tuple[Optional[int], Optional[float], float] = (None, None, 0.0)
+    najbolji_dobitak = -np.inf
+    for j in atributi:
+        poredak = np.argsort(X[:, j], kind="stable")
+        x = X[poredak, j]
+        valjano = x[:-1] < x[1:]
+        if not valjano.any():
+            continue
+        lijevo = np.cumsum(jednovrucno[poredak], axis=0)[:-1]
+        desno = ukupno - lijevo
+        d = (necistoca_s
+             - n_lijevo / n * necistoca(lijevo / n_lijevo[:, None])
+             - n_desno / n * necistoca(desno / n_desno[:, None]))
+        d = np.where(valjano, d, -np.inf)
+        i = int(np.argmax(d))
+        if d[i] > najbolji_dobitak:
+            najbolji_dobitak = d[i]
+            prag = (x[i] + x[i + 1]) / 2.0
+            if not x[i] <= prag < x[i + 1]:
+                prag = x[i]
+            najbolja = (int(j), float(prag), max(float(d[i]), 0.0))
+    return najbolja
 
 
 class DecisionTree:
