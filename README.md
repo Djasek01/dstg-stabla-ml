@@ -14,7 +14,7 @@ Tim: David Jasek · Rafael Bistričić · Antonio Borjan — FOI Varaždin, 2026
 
 Detaljan plan: `docs/plan_rada.pdf` · Popis zadataka: `docs/ISSUES.md` (i GitHub Issues).
 
-## Postavljanje GitHuba (radi samo David, jednom)
+## Postavljanje GitHuba
 
 ```powershell
 winget install --id GitHub.cli          # zatim ponovno otvori PowerShell
