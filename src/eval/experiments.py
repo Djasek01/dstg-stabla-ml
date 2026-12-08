@@ -9,11 +9,13 @@ Svaki eksperiment sprema tablicu u report/ i sliku u figures/.
 """
 from __future__ import annotations
 
+import time
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from sklearn.tree import DecisionTreeClassifier
 
 from src.data.features import NE_ATRIBUTI
 from src.eval.metrics import bazni_persistencija, bazni_vecinska, metrike, vremenska_podjela
@@ -89,8 +91,53 @@ def e1_dubina(dubine: range = range(1, 16)) -> pd.DataFrame:
     return tablica
 
 
-def e2_kriterij_i_sklearn():
-    raise NotImplementedError
+def e2_kriterij_i_sklearn(dubine: tuple[int, ...] = (3, 6, 10)) -> pd.DataFrame:
+    """Gini vs entropija i naše stablo vs sklearn na validaciji (2023).
+
+    'podudarnost' = udio dana u kojima naše stablo i sklearn daju isto predviđanje (provjera ispravnosti).
+    """
+    train, val, _ = _podaci()
+    (X_tr, y_tr), (X_val, y_val) = _Xy(train), _Xy(val)
+    retci = []
+    for d in dubine:
+        for kriterij in ("gini", "entropy"):
+            modeli = {"nase": DecisionTree(max_depth=d, criterion=kriterij),
+                      "sklearn": DecisionTreeClassifier(max_depth=d, criterion=kriterij, random_state=42)}
+            predvidanja, vremena = {}, {}
+            for ime, model in modeli.items():
+                t = time.perf_counter()
+                model.fit(X_tr, y_tr)
+                vremena[ime] = time.perf_counter() - t
+                predvidanja[ime] = model.predict(X_val)
+            podudarnost = float(np.mean(predvidanja["nase"] == predvidanja["sklearn"]))
+            listova = {"nase": modeli["nase"].broj_listova(), "sklearn": modeli["sklearn"].get_n_leaves()}
+            for ime in modeli:
+                m = metrike(y_val, predvidanja[ime])
+                retci.append({"max_depth": d, "kriterij": kriterij, "model": ime, "listova": listova[ime],
+                              "f1_validacija": m["f1"], "tocnost_validacija": m["tocnost"],
+                              "vrijeme_s": vremena[ime], "podudarnost": podudarnost})
+    tablica = pd.DataFrame(retci).round(4)
+    tablica.to_csv(REPORT_DIR / "e2_kriterij_i_sklearn.csv", index=False)
+
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(11, 4))
+    kombinacije = [("gini", "nase"), ("gini", "sklearn"), ("entropy", "nase"), ("entropy", "sklearn")]
+    boje = ["#1f77b4", "#aec7e8", "#ff7f0e", "#ffbb78"]
+    sirina = 0.2
+    x = np.arange(len(dubine))
+    for i, ((kriterij, ime), boja) in enumerate(zip(kombinacije, boje)):
+        t = tablica[(tablica["kriterij"] == kriterij) & (tablica["model"] == ime)]
+        pomak = x + (i - 1.5) * sirina
+        a1.bar(pomak, t["f1_validacija"], sirina, color=boja, label=f"{kriterij}, {ime}")
+        a2.bar(pomak, t["vrijeme_s"], sirina, color=boja)
+    for a in (a1, a2):
+        a.set_xticks(x, [f"max_depth = {d}" for d in dubine])
+    a1.set(ylabel="F1 (kiša), validacija 2023.", title="Gini vs entropija, naše vs sklearn", ylim=(0.4, 0.7))
+    a2.set(ylabel="vrijeme učenja [s]", title="Vrijeme učenja")
+    a1.legend(fontsize=8, ncols=2, loc="upper center")
+    fig.tight_layout()
+    fig.savefig(FIG_DIR / "e2_kriterij_i_sklearn.png")
+    plt.close(fig)
+    return tablica
 
 
 def e3_suma():
