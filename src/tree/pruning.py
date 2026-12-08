@@ -15,6 +15,8 @@ MJERE = ("pogreska", "necistoca")
 
 def rizik_vrha(cvor: Cvor, n_ukupno: int, mjera: str = "pogreska") -> float:
     if mjera == "pogreska":
+        if cvor.broj_po_klasi is None:
+            raise ValueError("regresijsko stablo nema udio pogrešaka: koristi mjera='necistoca'")
         return float(cvor.n_uzoraka - cvor.broj_po_klasi.max()) / n_ukupno
     if mjera == "necistoca":
         return cvor.necistoca * cvor.n_uzoraka / n_ukupno
