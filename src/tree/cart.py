@@ -17,7 +17,6 @@ import numpy as np
 
 @dataclass(eq=False)
 class Cvor:
-    """Vrh stabla. List ima klasa != None; unutarnji vrh ima atribut, prag, lijevo, desno."""
     atribut: Optional[int] = None
     prag: Optional[float] = None
     lijevo: Optional["Cvor"] = None
@@ -27,10 +26,11 @@ class Cvor:
     necistoca: float = 0.0
     vecinska: Optional[int] = None
     broj_po_klasi: Optional[np.ndarray] = None
+    vrijednost: Optional[float] = None
 
     @property
     def je_list(self) -> bool:
-        return self.klasa is not None
+        return self.lijevo is None and self.desno is None
 
 
 def udjeli_klasa(y: np.ndarray) -> np.ndarray:
@@ -62,7 +62,15 @@ def entropija(y: np.ndarray) -> float:
     return float(entropija_iz_udjela(udjeli_klasa(y)))
 
 
+def mse(y: np.ndarray) -> float:
+    y = np.asarray(y, dtype=float)
+    if y.size == 0:
+        return 0.0
+    return float(np.mean((y - y.mean()) ** 2))
+
+
 KRITERIJI = {"gini": gini, "entropy": entropija}
+KRITERIJI_REGRESIJE = {"mse": mse, "squared_error": mse}
 NECISTOCA_IZ_UDJELA = {gini: gini_iz_udjela, entropija: entropija_iz_udjela}
 
 
@@ -80,18 +88,43 @@ def dobitak(y: np.ndarray, maska_lijevo: np.ndarray, kriterij=gini) -> float:
                  - desno.size / n * kriterij(desno))
 
 
-def najbolja_podjela(X: np.ndarray, y: np.ndarray, kriterij=gini,
-                     atributi: Optional[np.ndarray] = None) -> tuple[Optional[int], Optional[float], float]:
+Podjela = tuple[Optional[int], Optional[float], float]
+
+
+def _provjeri_Xy(X: np.ndarray, y: np.ndarray, tip=None) -> tuple[np.ndarray, np.ndarray]:
     X = np.asarray(X, dtype=float)
-    y = np.asarray(y)
+    y = np.asarray(y, dtype=tip)
     if X.ndim != 2 or y.ndim != 1 or X.shape[0] != y.shape[0]:
         raise ValueError("X mora biti oblika (n, m), a y oblika (n,)")
+    return X, y
+
+
+def _pretrazi_pragove(X: np.ndarray, atributi, dobitci_za_poredak) -> Podjela:
+    najbolja: Podjela = (None, None, 0.0)
+    najbolji_dobitak = -np.inf
+    for j in atributi:
+        poredak = np.argsort(X[:, j], kind="stable")
+        x = X[poredak, j]
+        valjano = x[:-1] < x[1:]
+        if not valjano.any():
+            continue
+        d = np.where(valjano, dobitci_za_poredak(poredak), -np.inf)
+        i = int(np.argmax(d))
+        if d[i] > najbolji_dobitak:
+            najbolji_dobitak = d[i]
+            prag = (x[i] + x[i + 1]) / 2.0
+            if not x[i] <= prag < x[i + 1]:
+                prag = x[i]
+            najbolja = (int(j), float(prag), max(float(d[i]), 0.0))
+    return najbolja
+
+
+def najbolja_podjela(X: np.ndarray, y: np.ndarray, kriterij=gini,
+                     atributi: Optional[np.ndarray] = None) -> Podjela:
+    X, y = _provjeri_Xy(X, y)
     if isinstance(kriterij, str):
         kriterij = KRITERIJI[kriterij]
     necistoca = NECISTOCA_IZ_UDJELA[kriterij]
-    if atributi is None:
-        atributi = range(X.shape[1])
-
     n = y.size
     if n < 2:
         return None, None, 0.0
@@ -103,28 +136,34 @@ def najbolja_podjela(X: np.ndarray, y: np.ndarray, kriterij=gini,
     n_lijevo = np.arange(1, n, dtype=float)
     n_desno = n - n_lijevo
 
-    najbolja: tuple[Optional[int], Optional[float], float] = (None, None, 0.0)
-    najbolji_dobitak = -np.inf
-    for j in atributi:
-        poredak = np.argsort(X[:, j], kind="stable")
-        x = X[poredak, j]
-        valjano = x[:-1] < x[1:]
-        if not valjano.any():
-            continue
+    def dobitci(poredak: np.ndarray) -> np.ndarray:
         lijevo = np.cumsum(jednovrucno[poredak], axis=0)[:-1]
         desno = ukupno - lijevo
-        d = (necistoca_s
-             - n_lijevo / n * necistoca(lijevo / n_lijevo[:, None])
-             - n_desno / n * necistoca(desno / n_desno[:, None]))
-        d = np.where(valjano, d, -np.inf)
-        i = int(np.argmax(d))
-        if d[i] > najbolji_dobitak:
-            najbolji_dobitak = d[i]
-            prag = (x[i] + x[i + 1]) / 2.0
-            if not x[i] <= prag < x[i + 1]:
-                prag = x[i]
-            najbolja = (int(j), float(prag), max(float(d[i]), 0.0))
-    return najbolja
+        return (necistoca_s
+                - n_lijevo / n * necistoca(lijevo / n_lijevo[:, None])
+                - n_desno / n * necistoca(desno / n_desno[:, None]))
+
+    return _pretrazi_pragove(X, range(X.shape[1]) if atributi is None else atributi, dobitci)
+
+
+def najbolja_podjela_regresija(X: np.ndarray, y: np.ndarray,
+                               atributi: Optional[np.ndarray] = None) -> Podjela:
+    X, y = _provjeri_Xy(X, y, float)
+    n = y.size
+    if n < 2:
+        return None, None, 0.0
+
+    centrirano = y - y.mean()
+    ukupno = centrirano.sum()
+    n_lijevo = np.arange(1, n, dtype=float)
+    n_desno = n - n_lijevo
+
+    def dobitci(poredak: np.ndarray) -> np.ndarray:
+        lijevo = np.cumsum(centrirano[poredak])[:-1]
+        desno = ukupno - lijevo
+        return (lijevo ** 2 / n_lijevo + desno ** 2 / n_desno - ukupno ** 2 / n) / n
+
+    return _pretrazi_pragove(X, range(X.shape[1]) if atributi is None else atributi, dobitci)
 
 
 class DecisionTree:
@@ -139,25 +178,35 @@ class DecisionTree:
         self.korijen: Optional[Cvor] = None
 
     def fit(self, X: np.ndarray, y: np.ndarray) -> "DecisionTree":
-        X = np.asarray(X, dtype=float)
-        y = np.asarray(y)
-        if X.ndim != 2 or y.ndim != 1 or X.shape[0] != y.shape[0] or y.size == 0:
-            raise ValueError("X mora biti oblika (n, m), a y oblika (n,), uz n > 0")
-        if self.criterion not in KRITERIJI:
-            raise ValueError(f"criterion mora biti jedan od {sorted(KRITERIJI)}")
+        X, y = self._pripremi(X, y, KRITERIJI)
+        self.klase_, y_kod = np.unique(y, return_inverse=True)
+        self._kriterij = KRITERIJI[self.criterion]
+        self.korijen = self._izgradi(X, y_kod, 0)
+        return self
+
+    def _pripremi(self, X: np.ndarray, y: np.ndarray, kriteriji: dict, tip=None) -> tuple[np.ndarray, np.ndarray]:
+        X, y = _provjeri_Xy(X, y, tip)
+        if y.size == 0:
+            raise ValueError("skup za učenje ne smije biti prazan")
+        if self.criterion not in kriteriji:
+            raise ValueError(f"criterion mora biti jedan od {sorted(kriteriji)}")
         if self.max_depth is not None and self.max_depth < 0:
             raise ValueError("max_depth mora biti >= 0 ili None")
         if self.min_samples_split < 2:
             raise ValueError("min_samples_split mora biti >= 2")
         if self.max_features is not None and self.max_features < 1:
             raise ValueError("max_features mora biti >= 1 ili None")
-
-        self.klase_, y_kod = np.unique(y, return_inverse=True)
         self.n_atributa_ = X.shape[1]
-        self._kriterij = KRITERIJI[self.criterion]
         self._rng = np.random.default_rng(self.random_state)
-        self.korijen = self._izgradi(X, y_kod, 0)
-        return self
+        return X, y
+
+    def _odaberi_atribute(self) -> Optional[np.ndarray]:
+        if self.max_features is not None and self.max_features < self.n_atributa_:
+            return self._rng.choice(self.n_atributa_, size=self.max_features, replace=False)
+        return None
+
+    def _treba_list(self, n: int, dubina: int) -> bool:
+        return (self.max_depth is not None and dubina >= self.max_depth) or n < self.min_samples_split
 
     def _izgradi(self, X: np.ndarray, y: np.ndarray, dubina: int) -> Cvor:
         n = y.size
@@ -167,16 +216,11 @@ class DecisionTree:
                     vecinska=self.klase_[np.argmax(broj)].item(),
                     broj_po_klasi=broj)
 
-        cist = np.count_nonzero(broj) == 1
-        preduboko = self.max_depth is not None and dubina >= self.max_depth
-        if cist or preduboko or n < self.min_samples_split:
+        if np.count_nonzero(broj) == 1 or self._treba_list(n, dubina):
             cvor.klasa = cvor.vecinska
             return cvor
 
-        atributi = None
-        if self.max_features is not None and self.max_features < self.n_atributa_:
-            atributi = self._rng.choice(self.n_atributa_, size=self.max_features, replace=False)
-        j, prag, _ = najbolja_podjela(X, y, self._kriterij, atributi)
+        j, prag, _ = najbolja_podjela(X, y, self._kriterij, self._odaberi_atribute())
         if j is None:
             cvor.klasa = cvor.vecinska
             return cvor
@@ -193,15 +237,21 @@ class DecisionTree:
         X = np.asarray(X, dtype=float)
         if X.ndim != 2 or X.shape[1] != self.n_atributa_:
             raise ValueError(f"X mora biti oblika (n, {self.n_atributa_})")
-        izlaz = np.empty(X.shape[0], dtype=self.klase_.dtype)
+        izlaz = np.empty(X.shape[0], dtype=self._tip_izlaza())
         self._spusti(self.korijen, X, np.arange(X.shape[0]), izlaz)
         return izlaz
+
+    def _tip_izlaza(self):
+        return self.klase_.dtype
+
+    def _vrijednost_lista(self, cvor: Cvor):
+        return cvor.klasa
 
     def _spusti(self, cvor: Cvor, X: np.ndarray, indeksi: np.ndarray, izlaz: np.ndarray) -> None:
         if indeksi.size == 0:
             return
         if cvor.je_list:
-            izlaz[indeksi] = cvor.klasa
+            izlaz[indeksi] = self._vrijednost_lista(cvor)
             return
         lijevo = X[indeksi, cvor.atribut] <= cvor.prag
         self._spusti(cvor.lijevo, X, indeksi[lijevo], izlaz)
@@ -230,3 +280,37 @@ class DecisionTree:
         if cvor.je_list:
             return 1
         return DecisionTree._broj_listova(cvor.lijevo) + DecisionTree._broj_listova(cvor.desno)
+
+
+class DecisionTreeRegressor(DecisionTree):
+    def __init__(self, max_depth: Optional[int] = 10, min_samples_split: int = 2,
+                 criterion: str = "mse", max_features: Optional[int] = None,
+                 random_state: Optional[int] = None) -> None:
+        super().__init__(max_depth, min_samples_split, criterion, max_features, random_state)
+
+    def fit(self, X: np.ndarray, y: np.ndarray) -> "DecisionTreeRegressor":
+        X, y = self._pripremi(X, y, KRITERIJI_REGRESIJE, float)
+        self.korijen = self._izgradi(X, y, 0)
+        return self
+
+    def _izgradi(self, X: np.ndarray, y: np.ndarray, dubina: int) -> Cvor:
+        n = y.size
+        cvor = Cvor(n_uzoraka=n, necistoca=mse(y), vrijednost=float(y.mean()))
+        if cvor.necistoca <= np.finfo(float).eps or self._treba_list(n, dubina):
+            return cvor
+
+        j, prag, _ = najbolja_podjela_regresija(X, y, self._odaberi_atribute())
+        if j is None:
+            return cvor
+
+        lijevo = X[:, j] <= prag
+        cvor.atribut, cvor.prag = j, prag
+        cvor.lijevo = self._izgradi(X[lijevo], y[lijevo], dubina + 1)
+        cvor.desno = self._izgradi(X[~lijevo], y[~lijevo], dubina + 1)
+        return cvor
+
+    def _tip_izlaza(self):
+        return float
+
+    def _vrijednost_lista(self, cvor: Cvor):
+        return cvor.vrijednost
